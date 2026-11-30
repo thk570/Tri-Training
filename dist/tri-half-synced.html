@@ -402,13 +402,21 @@ footer{ margin-top:30px; padding-top:14px; border-top:1px solid var(--line); fon
 .sch-note-input{ display:block; width:100%; min-height:88px; margin-top:10px; padding:10px; border:1px solid var(--line-strong); border-radius:9px; background:var(--bg); color:var(--ink); font:16px/1.4 "Source Sans 3",-apple-system,sans-serif; resize:vertical; }
 .sch-note-text{ margin:4px 0 0; font-size:14px; line-height:1.5; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere; }
 .sch-tags{ margin:6px 0 0; font-size:12.5px; color:var(--ink-faint); }
-.sch-status{ display:inline-block; margin-left:6px; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:3px 8px; border-radius:99px; vertical-align:top; }
+.badge-row{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:5px; }
+.badge-row .badge{ margin-bottom:0; }
+.sch-status{ display:inline-flex; align-items:center; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:3px 8px; border-radius:99px; }
 .sch-status.st-skipped{ background:var(--race-soft); color:var(--race); }
 .sch-status.st-partial, .sch-status.st-swapped{ background:var(--bike-soft); color:var(--bike); }
 .sch-daynote{ margin:2px 0 0; }
 .sch-dates{ display:flex; gap:10px; flex-wrap:wrap; margin:10px 0 4px; }
 .sch-dates label{ display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--ink-faint); font-weight:600; }
 .sch-dates input{ font:16px "Source Sans 3",-apple-system,sans-serif; padding:7px 9px; border:1px solid var(--line-strong); border-radius:9px; background:var(--bg); color:var(--ink); }
+/* iOS Safari zooms the whole page when a form control with a font size under
+   16px is focused, and stays zoomed after the form is gone (e.g. after sign-in).
+   Keep every text control at 16px on touch screens and narrow windows. */
+@media (pointer:coarse), (max-width:820px){
+  input:not([type=checkbox]):not([type=radio]), select, textarea{ font-size:16px !important; }
+}
 .sch-export-text{ display:block; width:100%; min-height:260px; max-height:70vh; margin-top:10px; padding:10px; border:1px solid var(--line-strong); border-radius:9px; background:var(--bg); color:var(--ink); font:12.5px/1.5 "IBM Plex Mono", ui-monospace, monospace; resize:vertical; }
 </style>
 
@@ -446,8 +454,8 @@ footer{ margin-top:30px; padding-top:14px; border-top:1px solid var(--line); fon
       <h1>Tri &amp; Half Plan</h1>
     </div>
     <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="plan" role="tab" aria-selected="true">Plan</button>
-      <button class="tab-btn" data-tab="sched" role="tab" aria-selected="false">Schedule</button>
+      <button class="tab-btn" data-tab="plan" role="tab" aria-selected="false">Plan</button>
+      <button class="tab-btn active" data-tab="sched" role="tab" aria-selected="true">Schedule</button>
       <button class="tab-btn" data-tab="custom" role="tab" aria-selected="false">Custom</button>
       <button class="tab-btn" data-tab="fuel" role="tab" aria-selected="false">Fuelling</button>
       <button class="tab-btn" data-tab="coach" role="tab" aria-selected="false">Coach</button>
@@ -457,7 +465,7 @@ footer{ margin-top:30px; padding-top:14px; border-top:1px solid var(--line); fon
 
 <div class="wrap">
 
-  <section id="tab-plan">
+  <section id="tab-plan" hidden>
     <div class="rail-section">
       <div class="rail" id="rail"></div>
     </div>
@@ -514,7 +522,7 @@ footer{ margin-top:30px; padding-top:14px; border-top:1px solid var(--line); fon
 
   </section>
 
-  <section id="tab-sched" hidden>
+  <section id="tab-sched">
     <div class="week-head">
       <div class="wk-phase" id="schKicker">Dated schedule</div>
       <h2 id="schTitle">No plan imported</h2>
@@ -1060,7 +1068,7 @@ footer{ margin-top:30px; padding-top:14px; border-top:1px solid var(--line); fon
       left.appendChild(badge); left.appendChild(title);
 
       const right = document.createElement('div');
-      right.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:8px;';
+      right.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:0 0 auto;';
       const dur = document.createElement('div');
       dur.className = 'day-dur mono';
       dur.textContent = dEff.duration;
@@ -1963,11 +1971,13 @@ footer{ margin-top:30px; padding-top:14px; border-top:1px solid var(--line); fon
     const title = document.createElement('p');
     title.className = 'day-title' + (s.tag === 'race' ? ' race' : '');
     title.textContent = s.title;
-    left.appendChild(badge);
-    if (entry.status) { const sp = document.createElement('span'); sp.className = 'sch-status st-' + entry.status; sp.textContent = (SCH_STATUSES.find(x => x[0] === entry.status) || [0, entry.status])[1]; left.appendChild(sp); }
+    const brow = document.createElement('div'); brow.className = 'badge-row';
+    brow.appendChild(badge);
+    if (entry.status) { const sp = document.createElement('span'); sp.className = 'sch-status st-' + entry.status; sp.textContent = (SCH_STATUSES.find(x => x[0] === entry.status) || [0, entry.status])[1]; brow.appendChild(sp); }
+    left.appendChild(brow);
     left.appendChild(title);
     const right = document.createElement('div');
-    right.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:8px;';
+    right.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:0 0 auto;';
     const dur = document.createElement('div'); dur.className = 'day-dur mono'; dur.textContent = s.duration;
     const cb = document.createElement('input');
     cb.type = 'checkbox'; cb.className = 'check'; cb.checked = entry.done;
@@ -2305,6 +2315,20 @@ footer{ margin-top:30px; padding-top:14px; border-top:1px solid var(--line); fon
     renderSchedule();
   }
 
+  // Safety net for iOS Safari: if the page is still zoomed in when the app opens,
+  // briefly cap the zoom at 1x so the browser snaps back, then restore the viewport.
+  function resetPageZoom(){
+    try {
+      const vv = window.visualViewport;
+      if (!vv || vv.scale <= 1.01) return;
+      const m = document.querySelector('meta[name=viewport]');
+      if (!m) return;
+      const orig = m.getAttribute('content');
+      m.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1');
+      setTimeout(() => m.setAttribute('content', orig), 300);
+    } catch (e) { /* best effort */ }
+  }
+
   // ---------- auth bootstrap ----------
   let appStarted = false;
 
@@ -2313,6 +2337,7 @@ footer{ margin-top:30px; padding-top:14px; border-top:1px solid var(--line); fon
     currentUser = session.user;
     authGateEl.hidden = true;
     authSubmitBtnEl.disabled = false;
+    setTimeout(resetPageZoom, 50);
     // Set this *before* the awaits below, not after. onAuthStateChange can
     // fire this function twice in quick succession (e.g. INITIAL_SESSION
     // followed almost immediately by SIGNED_IN/TOKEN_REFRESHED) — without
