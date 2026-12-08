@@ -2085,14 +2085,16 @@ footer{ margin-top:30px; padding-top:14px; border-top:1px solid var(--line); fon
         if (iso === todayIso) { const t = document.createElement('span'); t.className = 'sch-today-tag'; t.textContent = 'Today'; h.appendChild(t); }
         schListEl.appendChild(h);
         const items = (byDate[iso] || []).slice().sort((a, b) => (sessionRank(a) - sessionRank(b)) || (a.id < b.id ? -1 : 1));
-        if (!items.length) { const e = document.createElement('p'); e.className = 'sch-empty'; e.textContent = 'Nothing scheduled'; schListEl.appendChild(e); }
+        if (!items.length) { const e = document.createElement('p'); e.className = 'sch-empty'; e.textContent = 'Nothing scheduled'; if (iso === todayIso) e.dataset.schTodayTarget = '1'; schListEl.appendChild(e); }
         else {
           const wrapEl = document.createElement('div');
           wrapEl.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
           items.forEach(s => {
             const entry = normProg((dp.progress || {})[s.id]);
             if (!s.optional && s.discipline !== 'rest') { total++; if (entry.done) done++; }
-            wrapEl.appendChild(schCard(s, entry));
+            const cardEl = schCard(s, entry);
+            if (iso === todayIso && !wrapEl.firstChild) cardEl.dataset.schTodayTarget = '1';
+            wrapEl.appendChild(cardEl);
           });
           schListEl.appendChild(wrapEl);
         }
@@ -2197,7 +2199,15 @@ footer{ margin-top:30px; padding-top:14px; border-top:1px solid var(--line); fon
   });
   document.getElementById('schPrev').addEventListener('click', () => { schWeekStart = isoOf(addDays(parseDate(schWeekStart), -7)); renderSchedule(); });
   document.getElementById('schNext').addEventListener('click', () => { schWeekStart = isoOf(addDays(parseDate(schWeekStart), 7)); renderSchedule(); });
-  document.getElementById('schToday').addEventListener('click', () => { schWeekStart = defaultSchWeek(); renderSchedule(); });
+  document.getElementById('schToday').addEventListener('click', () => {
+    schWeekStart = defaultSchWeek(); renderSchedule();
+    // Scroll to today's first activity (or the "Nothing scheduled" line), leaving the day heading and sticky top bar visible.
+    const target = schListEl.querySelector('[data-sch-today-target]');
+    if (!target) return;
+    const bar = document.querySelector('.topbar');
+    const offset = (bar ? bar.offsetHeight : 0) + 56;
+    window.scrollTo({ top: Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset), behavior: 'smooth' });
+  });
 
   // ---------- notes export (for the PT) ----------
   // Pure text builder: one block per day, every planned session in the range
